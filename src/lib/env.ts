@@ -2,22 +2,17 @@ import { z } from "zod";
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_APP_NAME: z.string().default("MatchCraft"),
-  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
-  
-  // AI Configuration
+  APP_NAME: z.string().default("MatchCraft"),
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  API_PORT: z.coerce.number().int().positive().default(3001),
+
+  // AI Configuration ("mock" runs locally with zero API keys)
   AI_PROVIDER: z.enum(["mock", "gemini", "openai"]).default("mock"),
   GEMINI_API_KEY: z.string().optional(),
   OPENAI_API_KEY: z.string().optional(),
 
-  // Database
-  DATABASE_URL: z
-    .string()
-    .default("postgresql://postgres:postgres@localhost:5432/matchcraft"),
-
-  // Authentication
-  NEXTAUTH_URL: z.string().url().default("http://localhost:3000"),
-  NEXTAUTH_SECRET: z.string().min(1).default("dev-secret-matchcraft-local-token-32-chars-long"),
+  // Database (SQLite local default, or PostgreSQL URL)
+  DATABASE_URL: z.string().default("file:./dev.db"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -27,4 +22,3 @@ if (!parsedEnv.success) {
 }
 
 export const env = parsedEnv.success ? parsedEnv.data : envSchema.parse({});
-

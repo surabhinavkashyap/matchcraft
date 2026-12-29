@@ -1,8 +1,4 @@
-"use client";
-
-import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   FileText,
@@ -11,62 +7,60 @@ import {
   Kanban,
   FileEdit,
   ShieldCheck,
-  ChevronRight,
+  Settings,
+  LogOut,
   UserCheck,
+  LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/context/auth-context";
+
+interface SidebarProps {
+  user?: {
+    id: string;
+    name: string | null;
+    email: string;
+    role: string | null;
+  } | null;
+}
 
 const navigationItems = [
-  {
-    name: "Dashboard",
-    href: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    name: "Resumes",
-    href: "/resumes",
-    icon: FileText,
-  },
-  {
-    name: "Job Library",
-    href: "/jobs",
-    icon: Briefcase,
-  },
+  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Resumes", href: "/resumes", icon: FileText },
+  { name: "Job Library", href: "/jobs", icon: Briefcase },
   {
     name: "Match Analysis",
     href: "/analyze",
     icon: Sparkles,
     badge: "Evidence",
   },
-  {
-    name: "Application Tracker",
-    href: "/tracker",
-    icon: Kanban,
-  },
-  {
-    name: "Resume Tailor",
-    href: "/tailor",
-    icon: FileEdit,
-  },
+  { name: "Application Tracker", href: "/tracker", icon: Kanban },
+  { name: "Resume Tailor", href: "/tailor", icon: FileEdit },
+  { name: "Privacy & Settings", href: "/settings", icon: Settings },
 ];
 
-export function Sidebar() {
-  const pathname = usePathname();
+export function Sidebar({ user }: SidebarProps) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login");
+  }
 
   return (
-    <aside className="w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 flex flex-col h-screen sticky top-0">
+    <aside className="hidden md:flex w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 flex-col h-screen sticky top-0 print:hidden">
       {/* Brand Header */}
       <div className="h-16 flex items-center px-6 border-b border-slate-200 dark:border-slate-800 gap-3">
         <div className="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm shadow-indigo-500/20">
           <ShieldCheck className="h-5 w-5" />
         </div>
         <div className="flex flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className="font-bold text-base tracking-tight text-slate-900 dark:text-slate-100">
-              MatchCraft
-            </span>
-          </div>
+          <span className="font-bold text-base tracking-tight text-slate-900 dark:text-slate-100">
+            MatchCraft
+          </span>
           <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
             Evidence-Backed Matcher
           </span>
@@ -81,13 +75,14 @@ export function Sidebar() {
         {navigationItems.map((item) => {
           const isActive =
             pathname === item.href ||
-            (item.href !== "/" && pathname.startsWith(item.href));
+            (item.href !== "/" && pathname.startsWith(item.href)) ||
+            (item.href === "/analyze" && pathname.startsWith("/analysis"));
           const Icon = item.icon;
 
           return (
             <Link
               key={item.name}
-              href={item.href}
+              to={item.href}
               className={cn(
                 "flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-all group",
                 isActive
@@ -132,20 +127,43 @@ export function Sidebar() {
 
       {/* User Footer */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/50 transition-colors">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-300">
-              <UserCheck className="h-4 w-4 text-indigo-500" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Alex Morgan
-              </span>
-              <span className="text-[10px] text-slate-500">Demo Candidate</span>
-            </div>
+        {user ? (
+          <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/40">
+            <Link
+              to="/login"
+              title="Switch candidate profile"
+              className="flex items-center gap-2.5 min-w-0 flex-1"
+            >
+              <div className="h-8 w-8 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                <UserCheck className="h-4 w-4" />
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {user.name || user.email}
+                </span>
+                <span className="text-[10px] text-slate-500 truncate">
+                  {user.role || "Candidate"}
+                </span>
+              </div>
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Sign out"
+              className="p-1.5 rounded-md text-slate-400 hover:text-rose-500 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
-          <ChevronRight className="h-4 w-4 text-slate-400" />
-        </div>
+        ) : (
+          <Link
+            to="/login"
+            className="flex items-center justify-center gap-2 p-2 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700 transition-colors"
+          >
+            <LogIn className="h-3.5 w-3.5" />
+            <span>Sign In</span>
+          </Link>
+        )}
       </div>
     </aside>
   );
